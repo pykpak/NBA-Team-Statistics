@@ -179,3 +179,109 @@ def numpy_analysis(data):
     print("Размер таблицы:", table.shape)
     print("Первые три строки:")
     print(table[:3, :2])
+
+
+def create_charts(data):
+    charts_path = Path(__file__).resolve().parents[1] / "charts"
+    charts_path.mkdir(parents=True, exist_ok=True)
+
+    # График 1. Средний процент побед по сезонам
+    seasons = season_statistics(data)
+
+    season_names = sorted(
+        seasons.keys(),
+        key=lambda season: int(season.split("-")[0])
+    )
+
+    season_values = [seasons[season] for season in season_names]
+
+    fig, ax = plt.subplots()
+
+    ax.plot(season_names, season_values, marker="o")
+
+    ax.set_title("Средний процент побед по сезонам NBA")
+    ax.set_xlabel("Сезон")
+    ax.set_ylabel("Средний процент побед")
+
+    ax.tick_params(axis="x", rotation=90)
+    fig.tight_layout()
+
+    fig.savefig(charts_path / "by_season.png", dpi=160)
+    plt.close(fig)
+
+    # График 2. Среднее количество побед по командам
+    team_wins = {}
+
+    for row in data:
+        team = row["ADV.Tm"]
+        wins = number(row, "ADV.W")
+
+        if team not in team_wins:
+            team_wins[team] = []
+
+        team_wins[team].append(wins)
+
+    team_averages = {}
+
+    for team in team_wins:
+        team_averages[team] = (
+            sum(team_wins[team]) / len(team_wins[team])
+        )
+
+    top_teams = sorted(
+        team_averages.items(),
+        key=lambda item: item[1],
+        reverse=True
+    )[:10]
+
+    names = [item[0] for item in top_teams]
+    values = [item[1] for item in top_teams]
+
+    fig, ax = plt.subplots()
+
+    ax.bar(names, values)
+
+    ax.set_title("Топ-10 команд по среднему количеству побед")
+    ax.set_xlabel("Команда")
+    ax.set_ylabel("Среднее количество побед")
+    ax.set_ylim(bottom=0)
+
+    fig.tight_layout()
+    fig.savefig(charts_path / "by_category.png", dpi=160)
+    plt.close(fig)
+
+    # График 3. Распределение процента побед
+    win_rates = [
+        number(row, "ADV.W.L.") for row in data
+    ]
+
+    fig, ax = plt.subplots()
+
+    ax.hist(win_rates, bins=15)
+
+    ax.set_title("Распределение процента побед команд")
+    ax.set_xlabel("Процент побед")
+    ax.set_ylabel("Количество записей")
+
+    fig.tight_layout()
+    fig.savefig(charts_path / "histogram.png", dpi=160)
+    plt.close(fig)
+
+    # График 4. Связь эффективности нападения и процента побед
+    ratings = [
+        number(row, "ADV.ORtg") for row in data
+    ]
+
+    fig, ax = plt.subplots()
+
+    ax.scatter(ratings, win_rates)
+
+    ax.set_title("Эффективность нападения и процент побед")
+    ax.set_xlabel("Эффективность нападения (ORtg)")
+    ax.set_ylabel("Процент побед")
+
+    fig.tight_layout()
+    fig.savefig(charts_path / "scatter.png", dpi=160)
+    plt.close(fig)
+
+    print("\nВсе четыре графика сохранены в папке charts.")
