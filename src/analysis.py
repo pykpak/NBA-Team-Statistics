@@ -150,3 +150,32 @@ def main():
 if __name__ == "__main__":
     main()
 
+#NUMPY функции
+def numpy_analysis(data):
+    wins = np.array([
+        number(row, "ADV.W") for row in data
+    ])
+
+    print("\n--- NumPy ---")
+
+    print("Размер массива:", wins.shape)
+    print("Среднее количество побед:", wins.mean())
+    print("Максимальное количество побед:", wins.max())
+
+    above_average = wins[wins > wins.mean()]
+
+    print("Количество значений выше среднего:", len(above_average))
+
+    points = np.array([
+        number(row, "TM.PTS") for row in data
+    ])
+
+    opponent_points = np.array([
+        number(row, "OPP.PTS") for row in data
+    ])
+
+    table = np.column_stack((points, opponent_points))
+
+    print("Размер таблицы:", table.shape)
+    print("Первые три строки:")
+    print(table[:3, :2])
