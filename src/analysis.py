@@ -60,3 +60,93 @@ def season_statistics(data):
 
     return season_averages
 
+
+def compare_playoffs(data):
+    playoff_wins = []
+    no_playoff_wins = []
+
+    for row in data:
+        wins = number(row, "ADV.W")
+
+        if row["ADV.playoffs"].strip().upper() == "TRUE":
+            playoff_wins.append(wins)
+        else:
+            no_playoff_wins.append(wins)
+
+    playoff_average = sum(playoff_wins) / len(playoff_wins)
+    no_playoff_average = sum(no_playoff_wins) / len(no_playoff_wins)
+
+    return playoff_average, no_playoff_average
+
+
+def point_difference(data):
+    differences = []
+
+    for row in data:
+        team_points = number(row, "TM.PTS")
+        opponent_points = number(row, "OPP.PTS")
+
+        difference = team_points - opponent_points
+
+        differences.append(difference)
+
+    return sum(differences) / len(differences)
+
+
+def main():
+    data = load_data()
+
+    total_rows = count_rows(data)
+    average = average_wins(data)
+
+    team, team_average = best_team(data)
+
+    seasons = season_statistics(data)
+
+    playoff, no_playoff = compare_playoffs(data)
+
+    difference = point_difference(data)
+
+    output = []
+
+    output.append(f"Количество записей: {total_rows}")
+    output.append(f"Среднее количество побед: {average:.2f}")
+
+    output.append(
+        f"Самая успешная команда: {team}, "
+        f"среднее количество побед: {team_average:.2f}"
+    )
+
+    output.append("Средний процент побед по сезонам:")
+
+    for season in sorted(seasons):
+        output.append(
+            f"{season}: {seasons[season]:.3f}"
+        )
+
+    output.append(
+        f"Среднее количество побед команд, вышедших в плей-офф: {playoff:.2f}"
+    )
+
+    output.append(
+        f"Среднее количество побед команд, не вышедших в плей-офф: {no_playoff:.2f}"
+    )
+
+    output.append(
+        f"Средняя разница набранных и пропущенных очков: {difference:.2f}"
+    )
+
+    result_path = Path(__file__).resolve().parents[1] / "results" / "answers.txt"
+
+    result_path.parent.mkdir(parents=True, exist_ok=True)
+
+    with open(result_path, "w", encoding="utf-8") as file:
+        file.write("\n".join(output))
+
+    for line in output:
+        print(line)
+
+
+if __name__ == "__main__":
+    main()
+
