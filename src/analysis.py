@@ -79,22 +79,25 @@ def compare_playoffs(data):
     return playoff_average, no_playoff_average
 
 
-def point_difference(data):
-    differences = []
+def net_rating(data):
+    ratings = []
 
     for row in data:
-        team_points = number(row, "TM.PTS")
-        opponent_points = number(row, "OPP.PTS")
+        offense = number(row, "ADV.ORtg")
+        defense = number(row, "ADV.DRtg")
 
-        difference = team_points - opponent_points
+        rating = offense - defense
 
-        differences.append(difference)
+        ratings.append(rating)
 
-    return sum(differences) / len(differences)
+    return sum(ratings) / len(ratings)
 
 
 def main():
     data = load_data()
+
+    numpy_analysis(data)
+    create_charts(data)
 
     total_rows = count_rows(data)
     average = average_wins(data)
@@ -105,7 +108,7 @@ def main():
 
     playoff, no_playoff = compare_playoffs(data)
 
-    difference = point_difference(data)
+    rating = net_rating(data)
 
     output = []
 
@@ -133,7 +136,7 @@ def main():
     )
 
     output.append(
-        f"Средняя разница набранных и пропущенных очков: {difference:.2f}"
+        f"Средний Net Rating команд: {rating:.2f}"
     )
 
     result_path = Path(__file__).resolve().parents[1] / "results" / "answers.txt"
@@ -146,9 +149,6 @@ def main():
     for line in output:
         print(line)
 
-
-if __name__ == "__main__":
-    main()
 
 #NUMPY функции
 def numpy_analysis(data):
@@ -193,17 +193,21 @@ def create_charts(data):
         key=lambda season: int(season.split("-")[0])
     )
 
-    season_values = [seasons[season] for season in season_names]
+    season_values = [seasons[season] * 100 for season in season_names]
 
-    fig, ax = plt.subplots()
+    fig, ax = plt.subplots(figsize=(14, 6))
 
     ax.plot(season_names, season_values, marker="o")
 
     ax.set_title("Средний процент побед по сезонам NBA")
     ax.set_xlabel("Сезон")
-    ax.set_ylabel("Средний процент побед")
+    ax.set_ylabel("Средний процент побед, %")
 
-    ax.tick_params(axis="x", rotation=90)
+    ax.set_ylim(45, 55)
+    ax.set_yticks(range(45, 56, 1))
+
+    ax.tick_params(axis="x", rotation=45)
+    plt.setp(ax.get_xticklabels(), ha='right')
     fig.tight_layout()
 
     fig.savefig(charts_path / "by_season.png", dpi=160)
@@ -252,7 +256,7 @@ def create_charts(data):
 
     # График 3. Распределение процента побед
     win_rates = [
-        number(row, "ADV.W.L.") for row in data
+        number(row, "ADV.W.L.") * 100 for row in data
     ]
 
     fig, ax = plt.subplots()
@@ -274,7 +278,7 @@ def create_charts(data):
 
     fig, ax = plt.subplots()
 
-    ax.scatter(ratings, win_rates)
+    ax.scatter(ratings, win_rates, alpha=0.5)
 
     ax.set_title("Эффективность нападения и процент побед")
     ax.set_xlabel("Эффективность нападения (ORtg)")
@@ -285,3 +289,7 @@ def create_charts(data):
     plt.close(fig)
 
     print("\nВсе четыре графика сохранены в папке charts.")
+
+
+if __name__ == "__main__":
+    main()
